@@ -82,11 +82,28 @@ function answersDisclosure(title, items) {
 
 // https only (not http) - every URL this page links out to (a video, a KB
 // resource link) is either built by our own backend from a validated
-// YouTube video id (always https://youtube.com/...) or filtered to https
+// YouTube video id (https://www.youtube.com/watch?v=ID) or filtered to https
 // already by youtube_resources.py before it ever reaches the client, so
 // this is a defense-in-depth check, not expected to reject real data.
 function isSafeUrl(url) {
     return typeof url === "string" && /^https:\/\//i.test(url);
+}
+
+// A video link opens at www.youtube.com: the bare host youtube.com does not open on some networks, and roadmaps
+// saved before the backend started writing the www form still hold it. Rewrites ONLY the exact host "youtube.com";
+// every other host (www.youtube.com, youtu.be, m.youtube.com, any other site) is left as it is, and a value that
+// cannot be parsed as a URL comes back unchanged. It never changes the scheme: isSafeUrl() still decides what is linked.
+function videoHref(url) {
+    try {
+        const parsed = new URL(url);
+        if (parsed.hostname === "youtube.com") {
+            parsed.hostname = "www.youtube.com";
+            return parsed.toString();
+        }
+    } catch (_) {
+        // not a parsable URL: leave it as it is
+    }
+    return url;
 }
 
 // Chip list for a step's subtopics - plain text only, no links.
@@ -103,7 +120,7 @@ function videoRow(video) {
     if (video.source === "youtube_search") kids.push(el("span", { className: "chip chip-line tag-search", text: "search result" }));
     if (isSafeUrl(video.url)) {
         kids.push(el("span", { className: "visually-hidden", text: "(opens in a new tab)" }));
-        return el("a", { className: "watch vrow", href: video.url, target: "_blank", rel: "noopener noreferrer", title: label }, ...kids);
+        return el("a", { className: "watch vrow", href: videoHref(video.url), target: "_blank", rel: "noopener noreferrer", title: label }, ...kids);
     }
     return el("span", { className: "watch vrow", title: label }, ...kids);
 }

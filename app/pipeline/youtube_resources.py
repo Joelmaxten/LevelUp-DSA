@@ -48,6 +48,15 @@ MAX_FALLBACK_SEARCHES = 12
 _VIDEO_ID_RE_11 = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
+def watch_url(video_id):
+    """
+    The one form every video link we write is in: https://www.youtube.com/watch?v=ID. The bare host
+    (https://youtube.com/...) does not open on some networks, while the www host does. Only the
+    spelling of what we WRITE changes: video_id_from_url() below still accepts every form it always did.
+    """
+    return f"https://www.youtube.com/watch?v={video_id}"
+
+
 def _domain_of(url):
     try:
         netloc = urlparse(url).netloc.lower()
@@ -236,7 +245,7 @@ def resolve_step_from_kb(step, node_index):
             used_video_ids.add(vid)
             selected_videos.append({
                 "title": title,
-                "url": f"https://youtube.com/watch?v={vid}",
+                "url": watch_url(vid),
                 "video_id": vid,
                 "source": "roadmap.sh",
                 "topic": topic_titles[i],
@@ -293,7 +302,7 @@ def fetch_video_for_step(step_title, youtube_client=None):
     video_id = item["id"]["videoId"]
     return {
         "title": item["snippet"]["title"],
-        "url": f"https://youtube.com/watch?v={video_id}",
+        "url": watch_url(video_id),
     }
 
 
@@ -323,7 +332,7 @@ def _fallback_search_videos(step_title, phase_title, youtube_client, exclude_ids
             continue
         results.append({
             "title": item.get("snippet", {}).get("title", ""),
-            "url": f"https://youtube.com/watch?v={video_id}",
+            "url": watch_url(video_id),
             "video_id": video_id,
             "source": "youtube_search",
             "topic": None,
